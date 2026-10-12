@@ -1,1 +1,25 @@
-Welcome to the NvTgpHold wiki!
+# NvTgpHold Wiki
+
+NvTgpHold is a Windows tray tool that raises and holds the NVIDIA GPU power limit on the
+ASUS ROG Zephyrus G14 (GA403WW) above the stock 95 W + 25 W Dynamic Boost cap.
+
+> **⚠️ Use at your own risk.** This tool pushes the GPU past manufacturer power limits. It can cause
+> higher temperatures, instability, and potentially permanent hardware damage, and may void your
+> warranty. Read [[Safety]] before using it.
+
+## Pages
+
+- [[Installation]]: download, requirements, first run
+- [[Usage]]: what each tray menu item does and a recommended workflow
+- [[Safety]]: risks, monitoring, and how to revert
+- [[Troubleshooting]]: common errors and fixes
+- [[Building from Source]]
+
+## Tested configuration
+
+| Item | Value |
+|---|---|
+| Laptop | ASUS ROG Zephyrus G14 2025, GA403WW (RTX 50-series Laptop GPU) |
+| OS | Windows 11 x64 |
+
+Other models may not work. Reports from other hardware are welcome as issues.
