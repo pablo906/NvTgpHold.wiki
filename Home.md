@@ -10,7 +10,7 @@ ASUS ROG Zephyrus G14 (GA403WW) above the stock 95 W + 25 W Dynamic Boost cap.
 ## Pages
 
 - [[Installation]]: download, requirements, first run
-- [[Usage]]: what each tray menu item does and a recommended workflow
+- [[Usage]]: what each tray menu item does, a recommended workflow, and recommended Windows power settings
 - [[Safety]]: risks, monitoring, and how to revert
 - [[Troubleshooting]]: common errors and fixes
 - [[Building from Source]]
