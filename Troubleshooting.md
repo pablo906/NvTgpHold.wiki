@@ -8,7 +8,7 @@
 | `ATKACPI open failed` | ASUS ATK ACPI driver missing. Install ASUS System Control Interface. |
 | `ASUS rejected the Dynamic Boost request` | Model/BIOS does not accept the boost toggle. |
 | `Target N W exceeds live MAX` | Set MAX higher and reboot first. |
-| `MAX: not ready` in the test | No vBIOS loaded for this vBIOS version yet. Use **Load vBIOS dump...** (see [[Usage]]). |
+| `MAX: not ready` in the test | No vBIOS loaded for this vBIOS version yet. Use **Load vBIOS dump...** (see [Usage](Usage#load-vbios-dump)). |
 | `no NVIDIA legacy image for DEV_xxxx` | The dump is from a different GPU. Save a dump of this GPU's vBIOS. |
 | `Board-Power MAX record not found uniquely` | Unrecognized vBIOS layout. Open an issue with your GPU and vBIOS version. |
 | `nvflash64.exe not found` | Put `nvflash64.exe` next to `NvTgpHold.exe`, or use **Load vBIOS dump...** instead. |
@@ -19,4 +19,4 @@
 ## Reporting a bug
 
 Open an issue with: laptop model, BIOS version, NVIDIA driver version, the tray status line, and
-the text of any balloon messages. For security problems use private reporting (see SECURITY.md).
+the text of any balloon messages. For security problems use private reporting (see [SECURITY.md](https://github.com/pablo906/NvTgpHold/blob/main/SECURITY.md)).

@@ -1,6 +1,6 @@
 # Usage
 
-NvTgpHold lives in the system tray (shield icon). It has no main window; everything is in the
+NvTgpHold lives in the system tray (red-and-black badge with a GPU chip and lightning bolt). It has no main window; everything is in the
 right-click menu. Hovering the icon shows a short tooltip such as `Hold 140W enf 140.0`.
 
 ## Key terms
@@ -17,13 +17,15 @@ right-click menu. Hovering the icon shows a short tooltip such as `Hold 140W enf
 The first (greyed-out) menu line is the live status, refreshed every 3 seconds:
 
 ```
-HOLD 140 W  |  enf 140.0 / max 150 W  |  re-asserted 140 W (5-min)
+HOLD 140 W  |  enf 140.0 / max 150 W  |  NVPCF 80+60 W (synced 80+60 W (hold))  |  re-asserted 140 W (5-min)
 ```
 
 1. `HOLD 140 W` or `hold off`: whether a hold is active and its target.
 2. `enf 140.0 / max 150 W`: enforced and maximum limits read from `nvidia-smi`. `?` means the GPU
    could not be read (for example, the dGPU is asleep in Eco mode).
-3. The last action and its result.
+3. `NVPCF 80+60 W`: the GPU power the ASUS BIOS reports to NVIDIA's platform controller, as fixed
+   base + variable part, followed by the result of the last sync (or `sync off`).
+4. The last hold action and its result.
 
 Double-click the tray icon to refresh immediately. Pop-up notifications (balloons) show the
 details of tests, MAX changes and failures.
@@ -43,16 +45,23 @@ enforced value as a harmless no-op. Result example:
 
 Run this first after installing, and again after every NVIDIA driver update.
 
-### Hold CURRENT → 120 / 130 / 140 / 150 / 160 / 175 W
+### Hold CURRENT → 120 / 130 / 140 / 150 / 160 / 175 / 200 / 225 / 250 W
 1. Refuses if the target is above the live MAX and tells you to raise MAX first.
 2. Turns ASUS Dynamic Boost **off**.
 3. Sets the enforced limit to the chosen value.
-4. Keeps holding it: re-applies every **5 minutes**, after plugging in or unplugging, after
-   sleep/resume, and after unlocking Windows.
+4. Keeps holding it: checks the enforced limit every **3 seconds** and re-applies it as soon as
+   something pulls it down. It also re-applies every 5 minutes, after plugging in or unplugging,
+   after sleep/resume, and after unlocking Windows. The status line shows when it last had to
+   re-apply and how many times (`dropped to 120 W, #3 14:02:11`), which tells you how often
+   something else is overriding it.
+5. If **Sync NVPCF TGP to hold** is checked (the default), also sets the ASUS/NVPCF GPU power so
+   it adds up to the same value, and puts it back whenever something else changes it (for example
+   G-Helper's GPU power setting, or the laptop switching power profile). The status line shows it
+   as `NVPCF 80+60 W` (fixed base + variable part) with the result of the last sync.
 
 The chosen value gets a check mark in the submenu. The hold lasts until you pick *Stop holding*,
 *Restore defaults*, or exit the tool. It does **not** survive a reboot unless the tool is started
-again (see [[Installation]] for auto-start).
+again (see [Installation](Installation) for auto-start).
 
 ### Load vBIOS dump...
 Reads a saved copy of your GPU's vBIOS (`.rom`) and finds the Board-Power MAX field in it. The
@@ -72,20 +81,116 @@ Does the same as *Load vBIOS dump*, but reads the vBIOS directly with NVIDIA's `
 (read-only `--save`). NvTgpHold does not include nvflash: put `nvflash64.exe` next to
 `NvTgpHold.exe` (or in a `tools` subfolder, `C:\NVFlash`, or on `PATH`).
 
-### Set MAX ceiling (reboot) → 120 ... 175 W
+### Set MAX ceiling (reboot) → 120 ... 250 W
 Writes a persistent MAX override (`romOverride00`) to the NVIDIA driver's registry key, at the
 MAX field found in your vBIOS. **Nothing changes until you reboot.** After rebooting, the status
 line should show the new `max`.
 
 If no vBIOS has been loaded yet, this option asks for a vBIOS dump first, then sets MAX.
 
+The 200, 225 and 250 W steps are for GPUs whose stock MAX is already 175 W (for example
+Strix models). Don't go far above what your laptop's cooling and power adapter are built for;
+see [Safety](Safety).
+
+### Sync NVPCF TGP to hold
+On by default. NVIDIA's platform controller (NVPCF) reads the GPU's TGP from the BIOS in two
+parts, the same two G-Helper shows:
+
+| ATK ID | Part | Notes |
+|---|---|---|
+| `0x00120099` | Fixed base | Read-only. BIOS 310 on the GA403WW always reports 80 W. |
+| `0x00120098` | Variable part, added to the base | G-Helper's GPU power setting. The BIOS profiles set it to 0, 5 or 15 W. |
+
+This option sets the variable part to `hold - base` (Dynamic Boost is off while holding). Holding
+140 W on a GA403WW gives `80+60 W`. A hold that would need a variable part outside `0` to
+`MAX - base` (the same range G-Helper's slider allows) is not written, and the status line says
+why. After every write the tool reads the value back, and the status line says `sync failed` if
+the BIOS rejected it or the read-back doesn't match.
+
+The tool remembers the variable part from before its first write (for example G-Helper's 70 W)
+and puts it back when you uncheck this option, pick *Stop holding*, or exit. *Restore defaults*
+sets it to 0 instead, the value the stock BIOS profile uses.
+
+### Keep Dynamic Boost on (+25 W)
+Off by default. When checked, a hold leaves ASUS Dynamic Boost **on** at 25 W instead of turning
+it off, and the NVPCF variable part becomes `hold - base - 25` (so holding 150 W gives
+`80+45 W +25 boost`, and 175 W gives `80+70 W +25 boost`). Turning boost on makes the platform reset
+the enforced limit to 95 + 25 W; the hold notices within about 3 seconds and re-applies your
+target, so with this option the status line's re-assert count shows how often that happens.
+
+### Auto re-assert in background
+Off by default; the choice is remembered in `%ProgramData%\NvTgpHold\settings.txt`. When checked,
+the tool re-sends the hold and the CPU profile on a timer, whether or not it saw anything drop:
+
+- **GPU**: the E633 call at the hold value. This is the same call the firmware test uses as a
+  no-op, so when nothing moved it changes nothing. The timer does **not** toggle Dynamic Boost or
+  write NVPCF, because both notify the NVIDIA driver (`Notify(NPCF, 0xC0)` in the BIOS). The 3 s
+  poll still re-syncs NVPCF and does the full re-assert when the enforced limit drops.
+  Skipped while the live MAX is below the hold.
+- **CPU**: the selected CPU profile (see below), if any.
+
+The status line shows `every 2 s, auto #57 14:02:11 GPU ok CPU ok`.
+
+**What it can and can't do.**
+
+- **GPU**: it smooths short dips. It does **not** beat a sustained over-threshold event. In the
+  2026-10-20 capture the platform forced the GPU to 95 W (boost stripped) after about 50 s of heavy
+  load and re-asserts did not win it back until the load ended.
+- **CPU**: the EC only sends a CPU limit to the SMU when the value it wants changes (it compares
+  against its last-sent copy), so at a steady load, with the ladder parked, the re-applied profile
+  should stick. On a load change the EC steps again and the next tick puts the profile back.
+  Not yet confirmed on hardware.
+
+The menu item's tooltip says the same.
+
+### Re-assert every → 1 s (minimum) / 2 s (default) / 3 / 5 / 10 / 30 s
+How often *Auto re-assert* fires. Why 2 s is the default and 1 s the floor:
+
+| Input | Value | Source |
+|---|---|---|
+| EC throttle tick | ~4–5 s; ladder down-steps seen 2–5 s apart under load | EC firmware decode (`0x3655C`, 2-tick recovery debounce) and the 2026-10-20 capture (26→19→13→6→5 W at 01:37:22/27/37/39/43 UTC) |
+| When the EC writes the CPU limit to the SMU | Only on a ladder step change (suppress flag `0x800A00` bit 6), not every tick | EC firmware, consumer `0x39214` |
+| Cost of one CPU write | 3 ATK calls; each runs `ALIB(0x0C)` and an AML `Sleep(20 ms)`, so ≥60 ms of ACPI time per round. No GPU notify. | BIOS 310 DSDT, `WMNB` DEVS `0x001200A0/A3/C1` |
+| Cost of one GPU write | One NvAPI session plus one RM control; the firmware test uses the same call as a no-op | `NvApi.cs` |
+| Rate limits | None in the AML (no counter or lockout); the SMU mailbox is shared with the EC's own writes | DSDT; EC firmware |
+
+At 2 s the EC's value stays in place for at most one host period after each EC step, which is
+shorter than one EC tick, so the host write lands before the EC can move again. Going faster
+gains nothing measurable, because the EC only changes the limit on a step. Below 1 s the ALIB
+calls take a growing share of ACPI time and contend with the EC's SMU mailbox traffic and with
+G-Helper if it runs, so 1 s is the floor.
+
+### CPU power (Strix Point) → Off / 28 W / 45 W / 65 W
+Shown only on AMD Strix Point CPUs (family 1Ah, models 0x20–0x2F, e.g. Ryzen AI 9 HX 370). Each
+profile sets the three CPU power limits through the ASUS ATK interface, the same calls G-Helper
+uses, fast first:
+
+| Profile | SPL (sustained, `0x001200A3`) | SPPT (slow, `0x001200A0`) | FPPT (fast, `0x001200C1`) |
+|---|---|---|---|
+| 28 W | 28 | 35 | 50 |
+| 45 W | 45 | 55 | 70 |
+| 65 W | 65 | 75 | 90 (the GA403WW Manual-mode default) |
+
+Picking a profile applies it once, and again after power and resume events. With *Auto re-assert*
+on it is re-applied every period, so the platform defaults can't stick after a throttle event.
+The SMU still clamps every value to the platform maximum.
+
+The BIOS can't report the CPU limits back (DSTS for these IDs always returns `0x10000`), so the
+tool can't verify a write or restore the values from before. **Off** stops writing; the last
+values stay until the next ASUS or G-Helper mode change.
+
+**Efficient Enabled boost mode** (on by default) sets Windows' *Processor performance boost mode*
+to *Efficient Enabled* on the active power plan, for both AC and battery. The previous mode is put
+back when you uncheck it, choose **Off**, use *Restore defaults*, or exit.
+
 ### Stop holding
 Stops re-applying CURRENT. The current value stays until the driver or platform changes it,
 which usually happens at the next power event. Dynamic Boost stays off.
 
 ### Restore defaults (95 + 25 stock)
-Stops the hold, removes the MAX override, sets CURRENT back to 95 W and turns Dynamic Boost back
-on (95 + 25 W). **Reboot** to fully return MAX to the factory value.
+Stops the hold, removes the MAX override, sets CURRENT back to 95 W, sets the NVPCF variable GPU power back
+to 0 and turns Dynamic Boost back on (95 + 25 W). It also turns the CPU profile off and restores the
+Windows boost mode. **Reboot** to fully return MAX to the factory value.
 
 ### Exit
 Closes the tool. The hold stops; whatever limit is active stays until the next power event or
@@ -98,7 +203,7 @@ reboot.
 3. If needed, **Set MAX ceiling** (the first time it asks for a vBIOS dump) to a modest value such as 130 W and reboot.
 4. **Hold CURRENT** at or below MAX.
 5. Run a sustained GPU load (a game or benchmark for 10+ minutes) and watch temperatures and
-   board power in HWiNFO or GPU-Z (see [[Safety]]).
+   board power in HWiNFO or GPU-Z (see [Safety](Safety)).
 6. Step up 10 W at a time only while temperatures stay comfortable.
 7. When finished experimenting, use **Restore defaults** and reboot.
 
@@ -106,7 +211,12 @@ reboot.
 
 Those tools can apply their own GPU limits and Dynamic Boost settings on mode changes, which
 fight the hold. Either close them while holding, or make sure they don't change GPU power
-settings. NvTgpHold re-asserts on its 5-minute cycle, but there can be a short gap.
+settings. NvTgpHold notices a drop within about 3 seconds and puts the limit back, so there can be a short gap.
+
+NvTgpHold checks every 30 s whether G-Helper is running with **Auto apply** power limits on
+(`auto_apply_power_*` in `%APPDATA%\GHelper\config.json`). If it is, the status line shows
+`G-Helper auto-apply ON` and a notification asks you to turn it off or close G-Helper, because it
+re-writes the same CPU and GPU limits on every mode or power change.
 
 ## Battery
 
@@ -145,6 +255,6 @@ Command-line equivalent for step 1 (elevated terminal): `powercfg /setactive SCH
 - On the charger, *Best performance* lets the CPU boost freely, so the extra GPU power from a
   held CURRENT limit isn't wasted by a CPU bottleneck.
 - On battery, *Best power efficiency* keeps drain and heat down; the platform caps GPU power on
-  battery anyway (see [[Safety]]).
+  battery anyway (see [Safety](Safety)).
 - Armoury Crate or G-Helper modes may also change these settings. If you use them, check the
   Power mode again after switching their profile.
