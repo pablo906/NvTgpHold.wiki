@@ -1,6 +1,7 @@
-- [[Home]]
-- [[Installation]]
-- [[Usage]]
-- [[Safety]]
-- [[Troubleshooting]]
-- [[Building from Source]]
+- [Home](Home)
+- [Installation](Installation)
+- [Usage](Usage)
+- [Safety](Safety)
+- [Troubleshooting](Troubleshooting)
+- [Building from source](Building-from-Source)
+- [EC CPU ladder reference](EC-Ladder)
