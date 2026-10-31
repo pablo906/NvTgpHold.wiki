@@ -5,3 +5,4 @@
 - [Troubleshooting](Troubleshooting)
 - [Building from source](Building-from-Source)
 - [EC CPU ladder reference](EC-Ladder)
+- [Linked SYS/XBAR reference](SYS-XBAR)

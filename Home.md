@@ -21,6 +21,7 @@ validated, and the available wattage presets do not establish safe limits.
 | [Safety](https://github.com/pablo906/NvTgpHold/wiki/Safety) | Risks, monitoring, reverting and uninstalling |
 | [Building from source](https://github.com/pablo906/NvTgpHold/wiki/Building-from-Source) | Build, tests, packaging and wiki publication |
 | [EC CPU ladder](https://github.com/pablo906/NvTgpHold/wiki/EC-Ladder) | Firmware reference, transport limitations and evidence boundaries |
+| [Linked SYS/XBAR](https://github.com/pablo906/NvTgpHold/wiki/SYS-XBAR) | Private clock interface, driver restrictions and readback behavior |
 
 ## Compatibility and validation
 
