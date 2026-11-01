@@ -22,6 +22,7 @@ validated, and the available wattage presets do not establish safe limits.
 | [Building from source](https://github.com/pablo906/NvTgpHold/wiki/Building-from-Source) | Build, tests, packaging and wiki publication |
 | [EC CPU ladder](https://github.com/pablo906/NvTgpHold/wiki/EC-Ladder) | Firmware reference, transport limitations and evidence boundaries |
 | [Linked SYS/XBAR](https://github.com/pablo906/NvTgpHold/wiki/SYS-XBAR) | Private clock interface, driver restrictions and readback behavior |
+| [CPU undervolting](https://github.com/pablo906/NvTgpHold/wiki/CPU-Undervolting) | All-core Curve Optimizer values, when they apply, clearing behavior and SMU mechanism |
 
 ## Compatibility and validation
 
